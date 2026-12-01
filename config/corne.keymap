@@ -6,13 +6,14 @@
  *   MAC      home row mods A/; Option, S/L Ctrl, D/K Shift, F/J Cmd;
  *            Esc is grave-escape (Shift/Cmd + Esc = ` / ~)
  *
- * Thumbs:  Bksp/HUB  Space  Tab/SYM  |  SelectLine/NUM  Enter/SYM  Delete
- * Outer:   Esc, SelectWord/Ctrl, SelectLine/Shift  |  \, ', RShift
+ * Thumbs:  Bksp/HUB  Space  Tab/SYM  |  -/NUM  Enter/SYM  Delete
+ * Outer:   Esc, SelectWord/Ctrl, SelectLine/Shift  |  \, ', =
  *
  * Home row mod tuning mirrors the QMK config:
  *   TAPPING_TERM 200 + PERMISSIVE_HOLD -> balanced flavor, 200ms
  *   CHORDAL_HOLD   -> hold-trigger-key-positions (opposite hand + thumbs)
  *   FLOW_TAP_TERM  -> require-prior-idle-ms 150 (not on Shift)
+ *   BOTH_SHIFTS_TURNS_ON_CAPS_WORD -> hold D + K
  */
 
 #include <behaviors.dtsi>
@@ -64,10 +65,14 @@
         };
 
         // Shift home row mods: no flow tap, so fast capitals still work.
+        // Holding both (D + K) turns on Caps Word: whichever shift resolves
+        // second sees the other one held and fires &caps_word instead.
+        // The hold param (LSHFT / RSHFT) is ignored; the shift is fixed in
+        // cw_lsft / cw_rsft below.
         hsl: home_row_shift_left {
             compatible = "zmk,behavior-hold-tap";
             #binding-cells = <2>;
-            bindings = <&kp>, <&kp>;
+            bindings = <&cw_lsft>, <&kp>;
             flavor = "balanced";
             tapping-term-ms = <200>;
             quick-tap-ms = <200>;
@@ -78,12 +83,27 @@
         hsr: home_row_shift_right {
             compatible = "zmk,behavior-hold-tap";
             #binding-cells = <2>;
-            bindings = <&kp>, <&kp>;
+            bindings = <&cw_rsft>, <&kp>;
             flavor = "balanced";
             tapping-term-ms = <200>;
             quick-tap-ms = <200>;
             hold-trigger-key-positions = <KEYS_L THUMBS>;
             hold-trigger-on-release;
+        };
+
+        // Shift, or Caps Word when the other hand's Shift is already held.
+        cw_lsft: caps_word_left_shift {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp LSHFT>, <&caps_word>;
+            mods = <(MOD_RSFT)>;
+        };
+
+        cw_rsft: caps_word_right_shift {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp RSHFT>, <&caps_word>;
+            mods = <(MOD_LSFT)>;
         };
 
         // ---- Other dual-role keys ----------------------------------------
@@ -140,21 +160,6 @@
             tapping-term-ms = <200>;
         };
 
-        sl_num_win: select_line_num_win {
-            compatible = "zmk,behavior-hold-tap";
-            #binding-cells = <2>;
-            bindings = <&mo>, <&m_sl_win>;
-            flavor = "balanced";
-            tapping-term-ms = <200>;
-        };
-
-        sl_num_mac: select_line_num_mac {
-            compatible = "zmk,behavior-hold-tap";
-            #binding-cells = <2>;
-            bindings = <&mo>, <&m_sl_mac>;
-            flavor = "balanced";
-            tapping-term-ms = <200>;
-        };
 
         // QK_GESC: Esc, but ` when Shift or Cmd is held (so Shift = ~, Cmd+`).
         gresc: grave_escape {
@@ -238,8 +243,8 @@
             bindings = <
 &mt LGUI ESC           &kp Q  &kp W         &kp E           &kp R           &kp T      &kp Y  &kp U            &kp I            &kp O           &kp P     &kp BSLH
 &sw_ctl_win LCTRL 0    &kp A  &hml LALT S    &hsl LSHFT D    &hml LCTRL F    &kp G      &kp H  &hmr RCTRL J     &hsr RSHFT K     &hmr LALT L     &kp SEMI  &kp SQT
-&sl_sft_win LSHFT 0    &kp Z  &kp X          &kp C           &kp V           &kp B      &kp N  &kp M            &kp COMMA        &kp DOT         &kp FSLH  &kp RSHFT
-                                    &lt_b HUB BSPC  &kp SPACE  &lt_b SYM TAB      &sl_num_win NUM 0  &lt_b SYM RET  &kp DEL
+&sl_sft_win LSHFT 0    &kp Z  &kp X          &kp C           &kp V           &kp B      &kp N  &kp M            &kp COMMA        &kp DOT         &kp FSLH  &kp EQUAL
+                                    &lt_b HUB BSPC  &kp SPACE  &lt_b SYM TAB      &lt_b NUM MINUS  &lt_b SYM RET  &kp DEL
             >;
         };
 
@@ -248,8 +253,8 @@
             bindings = <
 &gresc                 &kp Q          &kp W          &kp E           &kp R           &kp T      &kp Y  &kp U            &kp I            &kp O           &kp P            &kp BSLH
 &sw_ctl_mac LCTRL 0    &hml LALT A    &hml LCTRL S   &hsl LSHFT D    &hml LGUI F     &kp G      &kp H  &hmr RGUI J      &hsr RSHFT K     &hmr RCTRL L    &hmr RALT SEMI   &kp SQT
-&sl_sft_mac LSHFT 0    &kp Z          &kp X          &kp C           &kp V           &kp B      &kp N  &kp M            &kp COMMA        &kp DOT         &kp FSLH         &kp RSHFT
-                                    &lt_b HUB BSPC  &kp SPACE  &lt_b SYM TAB      &sl_num_mac NUM 0  &lt_b SYM RET  &kp DEL
+&sl_sft_mac LSHFT 0    &kp Z          &kp X          &kp C           &kp V           &kp B      &kp N  &kp M            &kp COMMA        &kp DOT         &kp FSLH         &kp EQUAL
+                                    &lt_b HUB BSPC  &kp SPACE  &lt_b SYM TAB      &lt_b NUM MINUS  &lt_b SYM RET  &kp DEL
             >;
         };
 
@@ -259,8 +264,8 @@
             display-name = "Symbol";
             bindings = <
 &kp TILDE  &kp EXCL   &kp AT     &kp HASH   &kp DLLR   &kp PRCNT    &kp PG_UP     &kp HOME  &kp UP     &kp END    &kp PG_DN     &kp F11
-&kp DEL    &td_ang    &td_prn    &td_brk    &td_brc    &kp GRAVE    &kp LC(LEFT)  &kp LEFT  &kp DOWN   &kp RIGHT  &kp LC(RIGHT) &kp PIPE
-&none      &kp CARET  &kp AMPS   &kp STAR   &kp LPAR   &kp RPAR     &kp UNDER     &kp MINUS &kp EQUAL  &kp PLUS   &kp BSLH      &none
+&kp DEL    &td_ang    &td_brk    &td_prn    &td_brc    &kp GRAVE    &kp LC(LEFT)  &kp LEFT  &kp DOWN   &kp RIGHT  &kp LC(RIGHT) &kp PIPE
+&none      &kp CARET  &kp AMPS   &kp STAR   &kp MINUS  &kp UNDER    &kp PLUS      &kp EQUAL &none      &none      &kp BSLH      &none
                                  &trans     &trans     &trans       &trans        &trans    &trans
             >;
         };
@@ -270,7 +275,7 @@
             bindings = <
 &kp F12    &kp F1     &kp F2     &kp F3     &kp F4     &kp F5       &kp F6     &kp F7     &kp F8     &kp F9     &kp F10    &kp F11
 &kp DEL    &kp N1     &kp N2     &kp N3     &kp N4     &kp N5       &kp N6     &kp N7     &kp N8     &kp N9     &kp N0     &kp PIPE
-&none      &none      &none      &none      &none      &none        &none      &none      &trans     &trans     &trans     &none
+&none      &none      &none      &kp STAR   &none      &none        &none      &none      &trans     &trans     &trans     &none
                                  &trans     &trans     &trans       &trans     &trans     &trans
             >;
         };
